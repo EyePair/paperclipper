@@ -1,3 +1,4 @@
+import { optimize } from './optimize.mjs'
 import { scopeProbe } from './port.mjs'
 import { thinPostgres } from './thin.mjs'
 import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -56,8 +57,8 @@ function postgresLinks(pg) {
   }
 }
 
-export function stage() {
-  if (!/^(darwin-(arm64|x64)|linux-x64|win32-x64)$/.test(target)) throw Error('Unsupported target: '+target)
+export async function stage() {
+  if (!/^(darwin-arm64|linux-x64|win32-x64)$/.test(target)) throw Error('Unsupported target: '+target)
   // npm ci rejects the SDK version already embedded in the published server.
   // Check npm's actual installation against the committed tarball digests instead.
   const locked = read(join(root, 'runtime/package-lock.json')).packages
@@ -88,6 +89,7 @@ export function stage() {
   if (target.startsWith('darwin')) thinPostgres(join(modules, pg,'native'), target.split('-')[1])
   postgresLinks(join(modules, pg))
   scopeProbe(join(modules, '@paperclipai/server/dist/index.js'))
+  const savedBytes = await optimize(modules,target)
   const runner = join(modules, runners, target, 'paperclip-runnerd')
   if (!target.startsWith('win32')) {
     const hash = createHash('sha256').update(readFileSync(runner)).digest('hex')
@@ -99,7 +101,7 @@ export function stage() {
     if (!existsSync(join(modules, f))) throw Error('Incomplete stage: '+f)
   }
   cpSync(join(root,'app/server.mjs'), join(runtime,'server.mjs'))
-  const report = {target, server:read(join(modules, '@paperclipai/server/package.json')).version,
+  const report = {target, savedBytes, server:read(join(modules, '@paperclipai/server/package.json')).version,
     runtimeBytes:bytes(runtime), postgresBytes:bytes(join(modules, pg)),
     runnerBytes:existsSync(runner)?bytes(runner):0, uiBytes:bytes(join(modules,'@paperclipai/server/ui-dist'))}
   writeFileSync(join(build,'sizes.json'),JSON.stringify(report,null,2)+'\n')

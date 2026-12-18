@@ -4,7 +4,7 @@ Run a personal [Paperclip](https://github.com/paperclipai/paperclip) workspace i
 
 ## Try it on Mac
 
-1. Open a successful [Mac desktop run](https://github.com/EyePair/paperclipper/actions/workflows/mac.yml). Download the artifact for your chip. Choose `arm64` for Apple Silicon or `x64` for Intel.
+1. Open a successful [Mac desktop run](https://github.com/EyePair/paperclipper/actions/workflows/mac.yml). Download the `Paperclipper-mac-arm64` artifact for Apple Silicon.
 2. Extract the artifact, open the disk image and drag Paperclipper into Applications. These are development builds with a local ad hoc signature. Apple has not notarized them. If macOS blocks a download, build from source on your Mac.
 3. Launch the app and create a company for your personal projects. The first launch initializes PostgreSQL. Choose a CLI-based agent you have installed and authenticated, or configure a provider in Paperclip. A bundled executable still needs credentials.
 
@@ -18,7 +18,7 @@ Paperclip runs in local trusted mode on IPv4 loopback, starting at port 3100. Ot
 
 ## Build from source
 
-Use Node.js 24.11 or newer and npm on the target machine. The Mac build also uses the system signing and disk image utilities. No global installation of Paperclip is needed.
+Use Node.js 24.11 or newer and npm on the target machine. On Apple Silicon, use native arm64 Node.js and the system signing and disk image utilities. No global installation of Paperclip is needed.
 
 ```sh
 npm ci --ignore-scripts
@@ -28,7 +28,7 @@ npm run smoke
 npm start
 ```
 
-Quit the app, then run `npm run package`. On macOS this creates a development DMG in `out/` for the CPU running Node. The accompanying JSON records file sizes in bytes and the DMG SHA-256. The GitHub workflow builds both Mac architectures separately.
+Quit the app, then run `npm run package`. On macOS this creates a development DMG in `out/` for Apple Silicon. The accompanying JSON records file sizes in bytes and the DMG SHA-256. The `savedBytes` section breaks down the reduction in uncompressed runtime files by category.
 
 ### Include selected providers
 
@@ -50,12 +50,14 @@ For installed tools, Paperclipper checks the inherited PATH and common Homebrew,
 - The renderer is sandboxed with no Node access. External HTTPS links require confirmation and open in the system browser.
 - The upstream database uses PostgreSQL-specific migrations, queries and notifications. The app ships embedded PostgreSQL. A SQLite port would require maintaining a different database layer.
 - Staging selects one runner, strips declarations, tests and source maps, and keeps only the target CPU slice of universal Mac PostgreSQL binaries. The build verifies the runner digest and restores relative library links.
+- Staging removes third-party TypeScript sources, documentation, examples, foreign Bare prebuilds and unused Three.js, Cursor and OpenTelemetry builds. esbuild compacts whitespace in large server JavaScript files without bundling or changing module paths. The original installation in `runtime/node_modules` remains intact.
+- Keep the ICU data library with PostgreSQL. Both `initdb` and `postgres` link to ICU libraries that depend on it.
 - The upstream server bundles a Claude SDK version that conflicts with an internal adapter's npm metadata. The runtime install uses `npm install --no-save` with lifecycle scripts disabled and checks the installed registry package integrities against the committed lock. Target-native packages use their own lock. The guarded changes in `scripts/port.mjs` restrict database startup and interface discovery to loopback.
 - `npm run smoke` uses temporary data, checks the board and an asset, creates a company, then restarts the server and checks persistence. It makes no agent calls.
 
 ### Platform scope
 
-macOS is the first installer target. Linux x64 has a directory build and a backend smoke test. Windows x64 has dependency selection and packaging scaffolding. The pinned server lacks a Windows runner daemon. Windows support, Linux installers, remote deployments and signed public releases are outside this first build.
+Apple Silicon is the only supported Mac target. Linux x64 has a directory build and a backend smoke test. Windows x64 has dependency selection and packaging scaffolding. The pinned server lacks a Windows runner daemon. Windows support, Linux installers, remote deployments and signed public releases are outside this first build.
 
 ## License
 

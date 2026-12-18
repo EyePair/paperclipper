@@ -7,15 +7,7 @@ permissions:
   contents: read
 jobs:
   mac:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: macos-15
-            arch: arm64
-          - runner: macos-15-intel
-            arch: x64
-    runs-on: ${{ matrix.runner }}
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -25,22 +17,22 @@ jobs:
         with:
           node-version: '24'
       - name: Check host architecture
-        run: test "$(node -p process.arch)" = "${{ matrix.arch }}"
+        run: test "$(node -p process.arch)" = "arm64"
       - run: npm ci --ignore-scripts --no-audit
       - run: npm test
       - run: npm run prepare:runtime
       - run: npm run package
       - name: Test the packaged server and restart
         run: |
-          contents="$PWD/out/Paperclipper-darwin-${{ matrix.arch }}/Paperclipper.app/Contents"
+          contents="$PWD/out/Paperclipper-darwin-arm64/Paperclipper.app/Contents"
           PAPERCLIPPER_EXECUTABLE="$contents/MacOS/Paperclipper" PAPERCLIPPER_RUNTIME="$contents/Resources/runtime" npm run smoke
       - name: Launch the desktop and verify the UI mounts
-        run: node scripts/window-smoke.mjs "$PWD/out/Paperclipper-darwin-${{ matrix.arch }}/Paperclipper.app/Contents/MacOS/Paperclipper"
+        run: node scripts/window-smoke.mjs "$PWD/out/Paperclipper-darwin-arm64/Paperclipper.app/Contents/MacOS/Paperclipper"
       - name: Verify the disk image
         run: hdiutil verify out/*.dmg
       - uses: actions/upload-artifact@v4
         with:
-          name: Paperclipper-mac-${{ matrix.arch }}
+          name: Paperclipper-mac-arm64
           compression-level: 0
           if-no-files-found: error
           path: |
