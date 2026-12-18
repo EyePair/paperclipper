@@ -50,10 +50,11 @@ For installed tools, Paperclipper checks the inherited PATH and common Homebrew,
 - The renderer is sandboxed with no Node access. External HTTPS links require confirmation and open in the system browser.
 - The upstream database uses PostgreSQL-specific migrations, queries and notifications. The app ships embedded PostgreSQL. A SQLite port would require maintaining a different database layer.
 - Staging selects one runner, strips declarations, tests and source maps, and keeps only the target CPU slice of universal Mac PostgreSQL binaries. The build verifies the runner digest and restores relative library links.
-- Staging removes third-party TypeScript sources, documentation, examples, foreign Bare prebuilds and unused Three.js, Cursor and OpenTelemetry builds. esbuild compacts whitespace in large server JavaScript files without bundling or changing module paths. The original installation in `runtime/node_modules` remains intact.
+- Staging removes third-party TypeScript sources, documentation, examples, foreign Bare prebuilds and unused Three.js, Cursor and OpenTelemetry builds. esbuild compacts whitespace in large server JavaScript files. The original installation in `runtime/node_modules` remains intact.
+- `scripts/bundle.mjs` collects static imports from the server and bundles selected AI, AWS, chat, authentication and utility libraries as shared ESM chunks. It preserves native packages, worker paths and dependencies used by other packages. Review the selection and dynamic imports when upgrading Paperclip. The build report lists the bundle size and net reduction in `savedBytes.bundle`.
 - Keep the ICU data library with PostgreSQL. Both `initdb` and `postgres` link to ICU libraries that depend on it.
 - The upstream server bundles a Claude SDK version that conflicts with an internal adapter's npm metadata. The runtime install uses `npm install --no-save` with lifecycle scripts disabled and checks the installed registry package integrities against the committed lock. Target-native packages use their own lock. The guarded changes in `scripts/port.mjs` restrict database startup and interface discovery to loopback.
-- `npm run smoke` uses temporary data, checks the board and an asset, creates a company, then restarts the server and checks persistence. It makes no agent calls.
+- `npm run smoke` loads all bundled entry points and tests provider factories offline. It uses temporary data, checks the board and an asset, creates a company, then restarts the server and checks persistence. It makes no agent calls.
 
 ### Platform scope
 

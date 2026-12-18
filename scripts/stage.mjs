@@ -1,3 +1,4 @@
+import { bundleDependencies } from './bundle.mjs'
 import { optimize } from './optimize.mjs'
 import { scopeProbe } from './port.mjs'
 import { thinPostgres } from './thin.mjs'
@@ -90,6 +91,10 @@ export async function stage() {
   postgresLinks(join(modules, pg))
   scopeProbe(join(modules, '@paperclipai/server/dist/index.js'))
   const savedBytes = await optimize(modules,target)
+  const beforeBundle = bytes(modules)
+  const bundle = await bundleDependencies(runtime)
+  savedBytes.bundle = beforeBundle - bytes(modules)
+  if (savedBytes.bundle <= 0) throw Error('Dependency bundle did not reduce runtime size')
   const runner = join(modules, runners, target, 'paperclip-runnerd')
   if (!target.startsWith('win32')) {
     const hash = createHash('sha256').update(readFileSync(runner)).digest('hex')
@@ -101,7 +106,7 @@ export async function stage() {
     if (!existsSync(join(modules, f))) throw Error('Incomplete stage: '+f)
   }
   cpSync(join(root,'app/server.mjs'), join(runtime,'server.mjs'))
-  const report = {target, savedBytes, server:read(join(modules, '@paperclipai/server/package.json')).version,
+  const report = {target, savedBytes, bundle, server:read(join(modules, '@paperclipai/server/package.json')).version,
     runtimeBytes:bytes(runtime), postgresBytes:bytes(join(modules, pg)),
     runnerBytes:existsSync(runner)?bytes(runner):0, uiBytes:bytes(join(modules,'@paperclipai/server/ui-dist'))}
   writeFileSync(join(build,'sizes.json'),JSON.stringify(report,null,2)+'\n')
