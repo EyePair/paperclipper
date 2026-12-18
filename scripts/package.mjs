@@ -1,3 +1,4 @@
+import { makeIcon } from './icon.mjs'
 import { packager } from '@electron/packager'
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -30,6 +31,7 @@ delete pkg.scripts
 writeFileSync(join(shell,'package.json'),JSON.stringify(pkg))
 const [dir] = await packager({
   dir:shell, out, platform, arch, electronVersion:version, electronZipDir, name:appName,
+  icon:mac && process.platform==='darwin' ? await makeIcon(runtime,join(build,'Paperclipper.icns')) : undefined,
   appBundleId:'com.eyepair.paperclipper', appCategoryType:'public.app-category.developer-tools',
   overwrite:true, asar:true, prune:false, tmpdir:false,
   // fs.cp defaults to absolute symlink targets, which would break PG on a second Mac.
@@ -39,6 +41,9 @@ const [dir] = await packager({
 })
 const resources = join(dir,res)
 if (!existsSync(join(resources,'runtime','server.mjs'))) throw Error('Missing packaged server')
+for (const name of ['LICENSE','LICENSES.chromium.html']) {
+  if (existsSync(join(dir,name))) cpSync(join(dir,name),join(resources,'Electron-'+name))
+}
 const product = mac ? join(dir,binName) : dir
 const report = JSON.parse(readFileSync(join(build,'sizes.json')))
 report.appBytes = bytes(product)

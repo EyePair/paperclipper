@@ -34,6 +34,8 @@ jobs:
         run: |
           contents="$PWD/out/Paperclipper-darwin-${{ matrix.arch }}/Paperclipper.app/Contents"
           PAPERCLIPPER_EXECUTABLE="$contents/MacOS/Paperclipper" PAPERCLIPPER_RUNTIME="$contents/Resources/runtime" npm run smoke
+      - name: Launch the desktop and verify the UI mounts
+        run: node scripts/window-smoke.mjs "$PWD/out/Paperclipper-darwin-${{ matrix.arch }}/Paperclipper.app/Contents/MacOS/Paperclipper"
       - name: Verify the disk image
         run: hdiutil verify out/*.dmg
       - uses: actions/upload-artifact@v4

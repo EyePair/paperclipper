@@ -1,9 +1,8 @@
 'use strict'
 const { fork } = require('node:child_process')
-const { once } = require('node:events')
 const { join, delimiter } = require('node:path')
 const { homedir } = require('node:os')
-const { openSync, closeSync, mkdirSync, existsSync, renameSync } = require('node:fs')
+const { openSync, closeSync, mkdirSync, existsSync, renameSync, readdirSync } = require('node:fs')
 const { setTimeout: wait } = require('node:timers/promises')
 
 function environment(home, base = process.env) {
@@ -26,15 +25,31 @@ function environment(home, base = process.env) {
   })
 }
 
+function providerPaths(runtime) {
+  const target = process.platform+'-'+process.arch
+  const packages = join(runtime,'node_modules')
+  const claude = join(packages,'@anthropic-ai','claude-agent-sdk-'+target)
+  const vendor = join(packages,'@openai','codex-'+target,'vendor')
+  const dirs = [claude]
+  if (existsSync(vendor)) {
+    for (const triple of readdirSync(vendor)) {
+      dirs.push(join(vendor,triple,'bin'),join(vendor,triple,'codex-path'))
+    }
+  }
+  return dirs.filter(existsSync)
+}
+
 function launch({runtime, home, executable = process.execPath, onCrash = () => {}}) {
   mkdirSync(home, {recursive:true, mode:0o700})
   const log = join(home, 'server.log')
   if (existsSync(log)) renameSync(log, log+'.previous')
+  const env = environment(home)
+  env.PATH = [...providerPaths(runtime),env.PATH].join(delimiter)
   const fd = openSync(log,'a',0o600)
   let child
   try {
     child = fork(join(runtime,'server.mjs'), [], {
-      execPath: executable, execArgv:[], cwd:home, env:environment(home),
+      execPath: executable, execArgv:[], cwd:home, env,
       stdio:['ignore',fd,fd,'ipc'], windowsHide:true
     })
   } finally { closeSync(fd) }
@@ -82,4 +97,4 @@ function launch({runtime, home, executable = process.execPath, onCrash = () => {
   }
   return {ready,close,log}
 }
-module.exports = {launch,environment}
+module.exports = {launch,environment,providerPaths}

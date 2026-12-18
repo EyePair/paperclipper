@@ -15,7 +15,8 @@
     "package": "node scripts/package.mjs",
     "smoke": "node scripts/smoke.mjs",
     "test": "node --test test/*.test.cjs",
-    "prepare:runtime": "npm install --no-save --prefix runtime --omit=optional --ignore-scripts --no-audit && npm ci --prefix native --include=optional --ignore-scripts --no-audit && npm run stage"
+    "prepare:runtime": "npm install --no-save --prefix runtime --omit=optional --ignore-scripts --no-audit && npm ci --prefix native --include=optional --ignore-scripts --no-audit && npm run stage",
+    "providers": "node scripts/providers.mjs"
   },
   "devDependencies": {
     "@electron/packager": "20.3.1",

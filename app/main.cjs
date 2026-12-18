@@ -7,6 +7,7 @@ const {navigation} = require('./policy.cjs')
 app.setName('Paperclipper')
 let win, host, origin
 let stopping = false
+const smoke = app.commandLine.hasSwitch('paperclipper-smoke') && app.commandLine.hasSwitch('user-data-dir')
 const mac = process.platform === 'darwin'
 const home = join(app.getPath('userData'), 'paperclip')
 const runtime = app.isPackaged ? join(process.resourcesPath,'runtime')
@@ -28,6 +29,13 @@ function focus() {
 }
 async function fail(error) {
   if (stopping) return
+  if (smoke) {
+    console.error(error)
+    stopping = true
+    if (host) await host.close()
+    app.exit(1)
+    return
+  }
   origin = undefined
   win?.hide()
   const {response} = await dialog.showMessageBox({
@@ -79,7 +87,21 @@ async function start() {
   win.show()
   host = launch({runtime, home, onCrash:code=>fail(Error('Server exit: '+code))})
   origin = await host.ready
-  if (!stopping) await win.loadURL(origin)
+  if (stopping) return
+  await win.loadURL(origin)
+  if (smoke) {
+    for (let i=0; i<120; i++) {
+      if (await content.executeJavaScript("document.querySelector('#root')?.childElementCount > 0")) {
+        console.log('Paperclip UI mounted')
+        stopping = true
+        const code = await host.close()
+        app.exit(code === 0 ? 0 : 1)
+        return
+      }
+      await new Promise(resolve=>setTimeout(resolve,500))
+    }
+    throw Error('Paperclip UI failed to mount')
+  }
 }
 
 if (!app.requestSingleInstanceLock()) app.quit()
