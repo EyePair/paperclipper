@@ -58,6 +58,15 @@ function postgresLinks(pg) {
 
 export function stage() {
   if (!/^(darwin-(arm64|x64)|linux-x64|win32-x64)$/.test(target)) throw Error('Unsupported target: '+target)
+  // npm ci rejects the SDK version already embedded in the published server.
+  // Check npm's actual installation against the committed tarball digests instead.
+  const locked = read(join(root, 'runtime/package-lock.json')).packages
+  const installed = read(join(modular, '.package-lock.json')).packages
+  for (const [name, pkg] of Object.entries(installed)) {
+    if (!name || pkg.inBundle) continue
+    if (!pkg.integrity || pkg.integrity !== locked[name]?.integrity)
+      throw Error('Unexpected runtime dependency: '+name)
+  }
   const modules = join(runtime, 'node_modules')
   const native = resolve(root, process.env.PAPERCLIPPER_NATIVE || 'native', 'node_modules')
   const architecture = target.replace('win32-', 'windows-')
