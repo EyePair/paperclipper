@@ -1,0 +1,27 @@
+{
+  "name": "paperclipper",
+  "productName": "Paperclipper",
+  "description": "A lightweight desktop host for a local Paperclip workspace",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "main": "app/main.cjs",
+  "engines": {
+    "node": ">=24.11.0"
+  },
+  "scripts": {
+    "start": "electron .",
+    "stage": "node scripts/stage.mjs",
+    "package": "node scripts/package.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "test": "node --test test/*.test.cjs",
+    "prepare:runtime": "npm install --no-save --prefix runtime --omit=optional --ignore-scripts --no-audit && npm ci --prefix native --include=optional --ignore-scripts --no-audit && npm run stage",
+    "providers": "node scripts/providers.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "acorn": "8.18.0",
+    "electron": "45.8.2",
+    "esbuild": "0.28.2"
+  }
+}

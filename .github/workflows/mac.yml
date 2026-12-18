@@ -1,0 +1,40 @@
+name: Mac desktop
+on:
+  push:
+    branches: [main, 'desktop/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check host architecture
+        run: test "$(node -p process.arch)" = "arm64"
+      - run: npm ci --ignore-scripts --no-audit
+      - run: npm test
+      - run: npm run prepare:runtime
+      - run: npm run package
+      - name: Test the packaged server and restart
+        run: |
+          contents="$PWD/out/Paperclipper-darwin-arm64/Paperclipper.app/Contents"
+          PAPERCLIPPER_EXECUTABLE="$contents/MacOS/Paperclipper" PAPERCLIPPER_RUNTIME="$contents/Resources/runtime" npm run smoke
+      - name: Launch the desktop and verify the UI mounts
+        run: node scripts/window-smoke.mjs "$PWD/out/Paperclipper-darwin-arm64/Paperclipper.app/Contents/MacOS/Paperclipper"
+      - name: Verify the disk image
+        run: hdiutil verify out/*.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Paperclipper-mac-arm64
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            out/*.dmg
+            out/*.json
