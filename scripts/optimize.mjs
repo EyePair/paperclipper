@@ -39,28 +39,35 @@ export async function optimize(modules, target) {
       if (reason) {
         unlinkSync(file)
         saved[reason] += size
-      } else if (canMinify(path,size)) pending.push(file)
+      } else if (canMinify(path,size)) pending.push({file})
     }
   }
   visit('')
 
-  // Keep the module graph, identifiers and runtime file paths intact. Limit
-  // concurrency to avoid loading all of the server's sources into memory.
+  saved.javascript = await minifyFiles(pending)
+  return saved
+}
+
+// Limit concurrency to avoid loading every source into memory. Only the
+// reviewed dependency set opts into syntax changes and identifier shortening.
+export async function minifyFiles(pending) {
+  let total = 0
   async function worker() {
     while (pending.length) {
-      const file = pending.pop()
+      const {file,full = false} = pending.pop()
       const input = readFileSync(file)
       const {code} = await transform(input, {
-        sourcefile:file, minifyWhitespace:true, treeShaking:false,
+        sourcefile:file, minifyWhitespace:true, minifySyntax:full, minifyIdentifiers:full,
+        keepNames:full, treeShaking:false,
         legalComments:'inline', charset:'utf8', target:'esnext'
       })
       const savings = input.length - Buffer.byteLength(code)
       if (savings > 0) {
         writeFileSync(file,code)
-        saved.javascript += savings
+        total += savings
       }
     }
   }
   await Promise.all(Array.from({length:6},worker))
-  return saved
+  return total
 }

@@ -1,3 +1,4 @@
+import { compactDependencies } from './compact-dependencies.mjs'
 import { bundleDependencies } from './bundle.mjs'
 import { optimize } from './optimize.mjs'
 import { scopeProbe } from './port.mjs'
@@ -95,6 +96,7 @@ export async function stage() {
   const bundle = await bundleDependencies(runtime)
   savedBytes.bundle = beforeBundle - bytes(modules)
   if (savedBytes.bundle <= 0) throw Error('Dependency bundle did not reduce runtime size')
+  Object.assign(savedBytes,await compactDependencies(modules))
   const runner = join(modules, runners, target, 'paperclip-runnerd')
   if (!target.startsWith('win32')) {
     const hash = createHash('sha256').update(readFileSync(runner)).digest('hex')
